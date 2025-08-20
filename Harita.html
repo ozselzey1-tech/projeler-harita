@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Projeler Haritası</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <style>
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+
+    .popup-content {
+      font-size: 14px;
+      max-width: 90vw; /* mobil uyumlu */
+      font-family: Arial, sans-serif;
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    .popup-content h3 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .popup-content img {
+      width: 100%;
+      max-height: 40vh; /* ekran yüksekliğinin %40'ı */
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    .popup-content p {
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      max-height: 120px; /* uzun metinler için scroll */
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch; /* iOS smooth scroll */
+    }
+
+    .popup-content ul {
+      padding-left: 20px;
+      margin: 0 0 12px 0;
+    }
+
+    .popup-content li {
+      margin-bottom: 6px;
+    }
+
+    .popup-content button {
+      width: 100%;
+      padding: 12px 0;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: background 0.3s;
+    }
+
+    .popup-content button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+  // Harita
+  var map = L.map('map').setView([39.0, 35.0], 6);
+
+  // Harita katmanı
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap Katkıcıları'
+  }).addTo(map);
+
+  // Projeler
+  var projeler = [
+    {
+      isim: "İstanbul Projesi",
+      konum: [41.0082, 28.9784],
+      ozet: ["İstanbul merkezde konut projesi."],
+      link: "https://seninlinkin.com/istanbul"
+    },
+    {
+      isim: "Ankara Projesi",
+      konum: [39.9208, 32.8541],
+      ozet: ["Ankara Çankaya’da ofis projesi."],
+      link: "https://seninlinkin.com/ankara"
+    },
+    {
+      isim: "İzmir Projesi",
+      konum: [38.3571, 27.1216],
+      ozet: [
+        "İzmir Karabağlar/ Karabağlar mh.",
+        "Ada/Parsel 11448/1-2-4-5",
+        "Daire Tipleri :",
+        "1+1 Daire, Net 36 m² ve Net 46 m²",
+        "2+1 Daire, Net 56 m² ve Net 62 m²",
+        "Hızla büyüyen kentsel dönüşüm alanı,Fuar İzmir, Selway AVM, Optimum AVM, otobana direkt çıkış ve sanayi bölgelerine yakın",
+        "Başlangıç: 2024"
+      ],
+      resim: "https://www.dralpgayrimenkul.com/wp-content/uploads/2024/08/dralp-izmir-project-1.jpeg",
+      link: "https://www.dralpgayrimenkul.com/portfolio/izmir-project/"
+    }
+  ];
+
+  var markers = [];
+
+  projeler.forEach(function(proje) {
+    // Metni liste hâline getir
+    var ozetHTML = "<ul>";
+    proje.ozet.forEach(function(madde){
+      ozetHTML += `<li>${madde}</li>`;
+    });
+    ozetHTML += "</ul>";
+
+    var imgHTML = proje.resim ? `<img src="${proje.resim}" alt="${proje.isim}">` : '';
+    
+    var popupHTML = `
+      <div class="popup-content">
+        <h3>${proje.isim}</h3>
+        ${imgHTML}
+        ${ozetHTML}
+        <button onclick="window.open('${proje.link}', '_blank')">Detay</button>
+      </div>
+    `;
+
+    var marker = L.marker(proje.konum).addTo(map)
+                  .bindPopup(popupHTML, { maxWidth: 280 });
+
+    // Marker tıklanınca yumuşak zoom + popup kaydırma
+    marker.on('click', function() {
+      map.flyTo(marker.getLatLng(), 10, { duration: 1.0 });
+      marker.openPopup();
+
+      // Popup açıldığında yukarı kaydır
+      map.once('popupopen', function(e) {
+        var popupHeight = e.popup._container.offsetHeight;
+        map.panBy([0, -popupHeight / 2], { animate: true });
+      });
+    });
+
+    markers.push(marker);
+  });
+
+  // Haritayı marker'lara göre otomatik yakınlaştır
+  var grup = L.featureGroup(markers);
+  map.fitBounds(grup.getBounds().pad(0.3));
+</script>
+
+</body>
+</html>
